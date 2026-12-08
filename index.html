@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FSA, C.A. – Control Vehicular y Diagnóstico Técnico</title>
+  <style>
+    :root {
+      --bg-page: #f0f7ff;
+      --bg-card: #ffffff;
+      --primary: #0f4c81;
+      --primary-light: #e6f1fb;
+      --accent: #1d70b8;
+      --border: #d4e4f4;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --ok-bg: #dcfce7;
+      --ok-text: #15803d;
+      --ok-border: #86efac;
+      --reg-bg: #fef9c3;
+      --reg-text: #a16207;
+      --reg-border: #fde047;
+      --bad-bg: #fee2e2;
+      --bad-text: #b91c1c;
+      --bad-border: #fca5a5;
+      --na-bg: #f1f5f9;
+      --na-text: #475569;
+      --na-border: #cbd5e1;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    body { background: var(--bg-page); color: var(--text-main); padding: 18px; line-height: 1.4; }
+    .container { max-width: 1180px; margin: 0 auto; }
+
+    /* Toolbar agrupada */
+    .toolbar {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 18px; margin-bottom: 14px; display: flex; flex-wrap: wrap;
+      justify-content: space-between; align-items: center; gap: 10px;
+      box-shadow: 0 2px 8px rgba(15, 76, 129, 0.05);
+    }
+    .toolbar-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .action-cluster {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: #f8fbff; border: 1px solid var(--border);
+      padding: 4px 6px; border-radius: 10px;
+    }
+
+    .dropdown { position: relative; display: inline-block; }
+    .dropdown-menu {
+      display: none; position: absolute; right: 0; top: calc(100% + 6px);
+      min-width: 205px; background: #fff; border: 1px solid var(--border);
+      border-radius: 10px; box-shadow: 0 8px 20px rgba(15, 76, 129, 0.14);
+      padding: 6px; z-index: 50; flex-direction: column; gap: 4px;
+    }
+    .dropdown.open .dropdown-menu { display: flex; }
+    .dropdown-item {
+      width: 100%; text-align: left; background: transparent; border: none;
+      border-radius: 7px; padding: 8px 10px; font-size: 0.84rem; font-weight: 600;
+      color: var(--text-main); cursor: pointer; display: flex; align-items: center; gap: 8px;
+    }
+    .dropdown-item:hover { background: var(--primary-light); color: var(--primary); }
+    .dropdown-item.danger { color: #be123c; }
+    .dropdown-item.danger:hover { background: #fff1f2; }
+
+    .toggle-box {
+      display: flex; align-items: center; gap: 7px; background: var(--primary-light);
+      padding: 6px 12px; border-radius: 8px; font-size: 0.82rem; font-weight: 700;
+      color: var(--primary); cursor: pointer;
+    }
+
+    .progress-pill {
+      background: #f0fdf4; border: 1px solid #bbf7d0; color: #15803d;
+      padding: 5px 11px; border-radius: 999px; font-size: 0.8rem; font-weight: 700;
+    }
+
+    .btn {
+      border: none; border-radius: 8px; padding: 9px 14px; font-size: 0.85rem;
+      font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: #09355c; }
+    .btn-outline { background: #fff; color: var(--primary); border: 1px solid var(--border); }
+    .btn-outline:hover { background: var(--primary-light); }
+
+    /* Header */
+    .report-header {
+      background: linear-gradient(135deg, #0f4c81 0%, #1d70b8 100%);
+      color: #fff; border-radius: 12px; padding: 18px 22px; margin-bottom: 14px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    }
+    .report-header h1 { font-size: 1.35rem; letter-spacing: 0.4px; }
+    .report-header p { font-size: 0.88rem; opacity: 0.92; margin-top: 2px; }
+
+    .header-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .dictamen-badge {
+      padding: 6px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 800;
+      text-transform: uppercase; letter-spacing: 0.4px; background: #fff;
+    }
+    .dict-apto { color: #15803d; border: 2px solid #16a34a; }
+    .dict-cond { color: #a16207; border: 2px solid #eab308; }
+    .dict-crit { color: #b91c1c; border: 2px solid #dc2626; }
+
+    .badge-doc {
+      background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 6px 12px; border-radius: 8px; font-size: 0.82rem; text-align: right;
+    }
+    .date-row { display: flex; align-items: center; justify-content: flex-end; gap: 5px; margin-bottom: 3px; }
+    .date-input-header {
+      background: rgba(255, 255, 255, 0.94); color: var(--primary); border: 1px solid #fff;
+      border-radius: 4px; padding: 1px 6px; font-size: 0.8rem; font-weight: 700; width: 108px; text-align: center;
+    }
+
+    /* KPIs */
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
+    .kpi-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 16px; border-left: 5px solid var(--primary);
+    }
+    .kpi-card.ok { border-left-color: #16a34a; }
+    .kpi-card.warn { border-left-color: #eab308; }
+    .kpi-card.cost { border-left-color: #0284c7; }
+    .kpi-label { font-size: 0.74rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+    .kpi-value { font-size: 1.45rem; font-weight: 800; color: var(--text-main); margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+    /* Cards */
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(15, 76, 129, 0.04);
+    }
+    .section-title {
+      font-size: 0.92rem; font-weight: 700; color: var(--primary); text-transform: uppercase;
+      letter-spacing: 0.4px; border-bottom: 2px solid var(--primary-light);
+      padding-bottom: 6px; margin-bottom: 12px; display: flex;
+      justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
+
+    /* Ficha */
+    .form-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    @media (max-width: 760px) { .form-grid, .kpi-grid { grid-template-columns: 1fr; } }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 0.74rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+    .field input, .field select, .field textarea {
+      border: 1px solid var(--border); border-radius: 7px; padding: 7px 10px;
+      font-size: 0.88rem; color: var(--text-main); background: #fafcff;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus {
+      outline: none; border-color: var(--accent); background: #fff;
+    }
+
+    /* Finanzas */
+    .finance-box {
+      background: #f4f9ff; border: 1px dashed #93c5fd; border-radius: 10px;
+      padding: 12px; margin-top: 12px;
+    }
+    .finance-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    @media (max-width: 760px) { .finance-grid { grid-template-columns: repeat(2, 1fr); } }
+    .metric-pill { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+    .metric-pill span { display: block; font-size: 0.7rem; font-weight: 700; color: var(--text-muted); }
+    .metric-pill strong { font-size: 1.06rem; color: var(--primary); font-variant-numeric: tabular-nums; }
+
+    /* Compresión + Canvas */
+    .cyl-controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .cyl-btn {
+      padding: 4px 10px; font-size: 0.78rem; border-radius: 6px; border: 1px solid var(--border);
+      background: #fff; cursor: pointer; font-weight: 700;
+    }
+    .cyl-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .comp-cond-select {
+      padding: 4px 8px; font-size: 0.78rem; border-radius: 6px; border: 1px solid var(--border);
+      background: #f8fbff; font-weight: 600; color: var(--text-main);
+    }
+
+    .cyl-grid { display: grid; grid-template-columns: repeat(9, 1fr); gap: 7px; }
+    @media (max-width: 820px) { .cyl-grid { grid-template-columns: repeat(3, 1fr); } }
+    .cyl-item { background: #f8fbff; border: 1px solid var(--border); border-radius: 8px; padding: 6px; text-align: center; }
+    .cyl-item.disabled { opacity: 0.4; background: #f1f5f9; }
+    .cyl-item label { display: block; font-size: 0.72rem; font-weight: 700; color: var(--text-muted); margin-bottom: 3px; }
+    .cyl-item input { width: 100%; text-align: center; border: 1px solid var(--border); border-radius: 5px; padding: 4px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .cyl-avg {
+      background: var(--primary-light); border: 1px solid #93c5fd; border-radius: 8px;
+      padding: 6px; text-align: center; display: flex; flex-direction: column; justify-content: center;
+    }
+    .cyl-avg span { font-size: 0.68rem; font-weight: 700; color: var(--primary); }
+    .cyl-avg strong { font-size: 1.05rem; color: var(--primary); font-variant-numeric: tabular-nums; }
+
+    .chart-wrap { margin-top: 10px; background: #fafcff; border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; }
+    canvas#compChart { width: 100%; height: 74px; display: block; }
+
+    /* Tablas */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th {
+      background: var(--primary-light); color: var(--primary); font-weight: 700;
+      text-align: left; padding: 7px 9px; border: 1px solid var(--border); font-size: 0.76rem;
+    }
+    td { padding: 6px 9px; border: 1px solid var(--border); vertical-align: middle; }
+    tbody tr:nth-child(even) { background: #fafcff; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .center { text-align: center; }
+
+    .sys-tag {
+      display: inline-block; font-size: 0.68rem; font-weight: 700; color: var(--primary);
+      background: var(--primary-light); padding: 1px 6px; border-radius: 4px; margin-right: 6px;
+    }
+
+    .filter-pills { display: flex; gap: 5px; flex-wrap: wrap; }
+    .f-btn {
+      padding: 3px 9px; font-size: 0.74rem; border-radius: 6px; border: 1px solid var(--border);
+      background: #fff; cursor: pointer; font-weight: 700; color: var(--text-muted);
+    }
+    .f-btn.active { background: #16a34a; color: #fff; border-color: #16a34a; }
+
+    .status-group { display: inline-flex; gap: 4px; flex-wrap: nowrap; }
+    .st-btn {
+      border: 1px solid var(--border); background: #fff; padding: 3px 8px;
+      border-radius: 5px; font-size: 0.74rem; font-weight: 700; cursor: pointer; color: var(--text-muted);
+    }
+    .st-btn.active[data-val="Bueno"] { background: var(--ok-bg); color: var(--ok-text); border-color: var(--ok-border); }
+    .st-btn.active[data-val="Regular"] { background: var(--reg-bg); color: var(--reg-text); border-color: var(--reg-border); }
+    .st-btn.active[data-val="Malo"] { background: var(--bad-bg); color: var(--bad-text); border-color: var(--bad-border); }
+    .st-btn.active[data-val="N/A"] { background: var(--na-bg); color: var(--na-text); border-color: var(--na-border); }
+
+    .print-status-badge { display: none; }
+
+    .add-cost-btn {
+      border: 1px dashed #60a5fa; background: #f0f9ff; color: var(--primary);
+      padding: 3px 8px; border-radius: 5px; font-size: 0.72rem; font-weight: 700; cursor: pointer;
+    }
+    .add-cost-btn:hover { background: var(--primary-light); }
+    .cost-editor { display: inline-flex; align-items: center; gap: 3px; }
+    .cost-input { width: 70px; text-align: right; padding: 3px 5px; border: 1px solid var(--border); border-radius: 5px; font-variant-numeric: tabular-nums; }
+    .rm-cost-btn {
+      border: none; background: transparent; color: #be123c; font-weight: 800; cursor: pointer; padding: 0 3px; font-size: 0.8rem;
+    }
+
+    .obs-input { width: 100%; min-width: 135px; padding: 3px 7px; border: 1px solid var(--border); border-radius: 5px; }
+    .rep-select { padding: 3px 6px; border: 1px solid var(--border); border-radius: 5px; font-weight: 600; }
+
+    .add-item-bar { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .add-item-bar select, .add-item-bar input { padding: 7px 10px; border: 1px solid var(--border); border-radius: 7px; font-size: 0.85rem; }
+    .add-item-bar input { flex: 1; min-width: 200px; }
+
+    .history-bar {
+      display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+      background: #f8fbff; border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 12px; margin-bottom: 14px; font-size: 0.82rem;
+    }
+    .history-chip {
+      background: #fff; border: 1px solid var(--border); border-radius: 6px;
+      padding: 3px 8px; font-size: 0.78rem; font-weight: 600; color: var(--primary);
+      cursor: pointer;
+    }
+    .history-chip:hover { background: var(--primary-light); }
+
+    .signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 22px; padding-top: 8px; }
+    .sig-line { border-top: 1px solid #475569; padding-top: 4px; text-align: center; font-size: 0.8rem; color: var(--text-main); }
+
+    .costs-hidden .cost-col,
+    .costs-hidden #financeSection,
+    .costs-hidden #kpiInversionCard {
+      display: none !important;
+    }
+
+    @media print {
+      @page { size: letter portrait; margin: 7mm 8mm; }
+
+      html, body {
+        width: 100% !important; background: #ffffff !important;
+        padding: 0 !important; margin: 0 !important; font-size: 9px !important;
+        line-height: 1.24 !important; -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .no-print, .add-cost-btn, .rm-cost-btn { display: none !important; }
+      .container { max-width: 100% !important; width: 100% !important; margin: 0 !important; transform-origin: top left; }
+
+      .report-header { padding: 10px 14px !important; margin-bottom: 8px !important; border-radius: 6px !important; }
+      .report-header h1 { font-size: 13.5px !important; }
+      .report-header p { font-size: 9px !important; }
+      .dictamen-badge { padding: 4px 10px !important; font-size: 8.2px !important; }
+      .badge-doc { padding: 4px 9px !important; font-size: 8.2px !important; }
+      .date-input-header {
+        background: transparent !important; color: #ffffff !important;
+        border: none !important; border-bottom: 1px dashed rgba(255,255,255,0.7) !important;
+        padding: 0 2px !important; width: 86px !important; font-size: 8.2px !important;
+      }
+
+      .kpi-grid { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)) !important; gap: 8px !important; margin-bottom: 8px !important; }
+      .kpi-card { padding: 6px 10px !important; border-radius: 6px !important; }
+      .kpi-label { font-size: 7.5px !important; }
+      .kpi-value { font-size: 12.5px !important; margin-top: 1px !important; }
+
+      .card { box-shadow: none !important; border-radius: 7px !important; padding: 9px 11px !important; margin-bottom: 8px !important; break-inside: avoid !important; }
+      .section-title { font-size: 9px !important; padding-bottom: 3px !important; margin-bottom: 7px !important; }
+
+      .form-grid { grid-template-columns: repeat(3, 1fr) !important; gap: 6px 12px !important; }
+      .field label { font-size: 7.2px !important; }
+
+      .field input, .field select, .field textarea,
+      .cost-input, .obs-input, .rep-select, .cyl-item input, .comp-cond-select {
+        border: none !important; border-bottom: 1px solid #cbd5e1 !important; border-radius: 0 !important;
+        background: transparent !important; padding: 1px 2px !important; font-size: 8.8px !important;
+        font-weight: 600 !important; color: #0f172a !important; appearance: none !important; -webkit-appearance: none !important;
+      }
+
+      .finance-box { padding: 7px 10px !important; margin-top: 7px !important; border-radius: 6px !important; }
+      .finance-grid { grid-template-columns: repeat(4, 1fr) !important; gap: 8px !important; }
+      .metric-pill { padding: 5px 8px !important; }
+      .metric-pill span { font-size: 7px !important; }
+      .metric-pill strong { font-size: 10px !important; }
+
+      .cyl-grid { grid-template-columns: repeat(9, 1fr) !important; gap: 5px !important; }
+      .cyl-item, .cyl-avg { padding: 4px !important; }
+      .cyl-item label, .cyl-avg span { font-size: 7px !important; }
+      .cyl-item input, .cyl-avg strong { font-size: 8.8px !important; border-bottom: none !important; }
+      .chart-wrap { margin-top: 6px !important; padding: 4px 8px !important; }
+      canvas#compChart { height: 56px !important; }
+
+      table { font-size: 8.2px !important; }
+      th { padding: 4px 6px !important; font-size: 7.5px !important; }
+      td { padding: 3.5px 6px !important; }
+      .sys-tag { font-size: 7px !important; padding: 0 4px !important; margin-right: 4px !important; }
+
+      .status-group { display: none !important; }
+      .print-status-badge { display: inline-block !important; padding: 1.5px 6px !important; border-radius: 3px !important; font-weight: 700 !important; font-size: 7.5px !important; }
+      .badge-Bueno { background: var(--ok-bg); color: var(--ok-text); border: 1px solid var(--ok-border); }
+      .badge-Regular { background: var(--reg-bg); color: var(--reg-text); border: 1px solid var(--reg-border); }
+      .badge-Malo { background: var(--bad-bg); color: var(--bad-text); border: 1px solid var(--bad-border); }
+      .badge-NA { background: var(--na-bg); color: var(--na-text); border: 1px solid var(--na-border); }
+
+      .cost-input { width: 55px !important; border-bottom: none !important; }
+      .rep-select { border-bottom: none !important; text-align: center !important; }
+      .obs-input { min-width: 95px !important; }
+
+      textarea#obsGenerales::placeholder { color: transparent !important; }
+      textarea#obsGenerales {
+        height: 42px !important; min-height: 42px !important; resize: none !important;
+        border: 1px solid #cbd5e1 !important; border-radius: 4px !important; padding: 4px 6px !important;
+      }
+      .signatures { margin-top: 16px !important; padding-top: 5px !important; gap: 32px !important; }
+      .sig-line { font-size: 8px !important; }
+      .sig-line span { font-size: 7.2px !important; }
+
+      tr { break-inside: avoid !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container" id="printableReport">
+    <!-- Cintillo Principal Agrupado -->
+    <div class="toolbar no-print">
+      <div class="toolbar-group">
+        <label class="toggle-box" title="Activa o desactiva la columna y resumen de costos de reparación">
+          <input type="checkbox" id="enableCostsToggle" onchange="toggleCostsMode()" />
+          <span>Mostrar Costos ($)</span>
+        </label>
+        <label class="toggle-box" id="financePdfToggleBox" style="display:none;" title="Incluye o excluye precio objetivo y margen en el PDF">
+          <input type="checkbox" id="includeFinancePdf" checked onchange="recalculateAll()" />
+          <span>Incluir Margen en PDF</span>
+        </label>
+        <span class="progress-pill" id="evalProgress">0/20 evaluados</span>
+      </div>
+
+      <div class="toolbar-group action-cluster">
+        <button type="button" class="btn btn-primary" onclick="generatePDF()">Imprimir / PDF (Máx. 2 Pág.)</button>
+        <div class="dropdown" id="moreActionsDropdown">
+          <button type="button" class="btn btn-outline" onclick="toggleMoreMenu(event)">Más Acciones ▾</button>
+          <div class="dropdown-menu">
+            <button type="button" class="dropdown-item" onclick="saveToHistory(); closeMoreMenu();">Guardar en Historial</button>
+            <button type="button" class="dropdown-item" onclick="exportJSON(); closeMoreMenu();">Exportar Respaldo JSON</button>
+            <button type="button" class="dropdown-item danger" onclick="closeMoreMenu(); resetForm();">Nueva Inspección</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Historial Rápido -->
+    <div class="history-bar no-print" id="historyBar">
+      <strong>Historial Reciente:</strong>
+      <span id="historyChips" style="display:flex; gap:6px; flex-wrap:wrap; color:var(--text-muted);">Sin inspecciones guardadas aún.</span>
+    </div>
+
+    <!-- Encabezado Corporativo -->
+    <header class="report-header">
+      <div>
+        <h1>FSA, C.A. — CONTROL VEHICULAR</h1>
+        <p id="headerSubtitle">Diagnóstico Técnico Integral y Evaluación de Ingreso</p>
+      </div>
+      <div class="header-meta">
+        <div class="dictamen-badge dict-apto" id="dictamenBadge">DICTAMEN: APTO</div>
+        <div class="badge-doc">
+          <div class="date-row">
+            <strong>FECHA:</strong>
+            <input type="text" id="headerDateInput" class="date-input-header" placeholder="DD/MM/AAAA"
+              title="Escribe la fecha manualmente" oninput="updateDocTitle(); saveState();" />
+          </div>
+          <div><strong>CÓDIGO:</strong> <span id="headerCode">FSA-001</span></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- KPIs -->
+    <section class="kpi-grid">
+      <div class="kpi-card ok">
+        <div class="kpi-label">Puntos en Estado Bueno</div>
+        <div class="kpi-value" id="kpiBueno">0</div>
+      </div>
+      <div class="kpi-card warn">
+        <div class="kpi-label">Defectuosos / Revisión</div>
+        <div class="kpi-value" id="kpiDefectos">0</div>
+      </div>
+      <div class="kpi-card cost" id="kpiInversionCard">
+        <div class="kpi-label">Inversión Reparación Est.</div>
+        <div class="kpi-value" id="kpiInversion">$0.00</div>
+      </div>
+    </section>
+
+    <!-- 1. Ficha del Vehículo -->
+    <section class="card">
+      <div class="section-title">1. Ficha del Vehículo y Datos de Inspección</div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Marca / Modelo *</label>
+          <input type="text" id="marcaModelo" placeholder="Ej. Renault Duster / VW T-Cross" oninput="updateHeaderSummary(); saveState();" />
+        </div>
+        <div class="field">
+          <label>Año / Tracción</label>
+          <input type="text" id="anioTraccion" placeholder="Ej. 2023 / 4x2 Automática" oninput="updateHeaderSummary(); saveState();" />
+        </div>
+        <div class="field">
+          <label>Placa / Patente *</label>
+          <input type="text" id="placa" placeholder="Ej. AB123CD" style="text-transform: uppercase;" oninput="updateDocTitle(); updateHeaderSummary(); saveState();" />
+        </div>
+        <div class="field">
+          <label>VIN / N° Chasis *</label>
+          <input type="text" id="vin" placeholder="17 caracteres del serial" style="text-transform: uppercase;" oninput="saveState();" />
+        </div>
+        <div class="field">
+          <label>Inspector Técnico *</label>
+          <input type="text" id="inspector" placeholder="Nombre del técnico evaluador" oninput="recalculateAll(); saveState();" />
+        </div>
+        <div class="field">
+          <label>Kilometraje (km)</label>
+          <input type="number" id="kilometraje" placeholder="Ej. 45200" oninput="saveState();" />
+        </div>
+      </div>
+
+      <div class="finance-box" id="financeSection">
+        <div style="font-size: 0.76rem; font-weight: 700; color: var(--primary); margin-bottom: 8px; text-transform: uppercase;">
+          Análisis Comercial y Rentabilidad Proyectada
+        </div>
+        <div class="finance-grid">
+          <div class="field">
+            <label>Precio Objetivo Venta ($)</label>
+            <input type="number" id="precioVenta" value="0" min="0" step="100" oninput="recalculateAll(); saveState();" />
+          </div>
+          <div class="metric-pill">
+            <span>INVERSIÓN TOTAL REPARACIÓN</span>
+            <strong id="finInversion">$0.00</strong>
+          </div>
+          <div class="metric-pill">
+            <span>MARGEN BRUTO ($)</span>
+            <strong id="finMargenUsd">$0.00</strong>
+          </div>
+          <div class="metric-pill">
+            <span>MARGEN % PROYECTADO</span>
+            <strong id="finMargenPct">0.0%</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Compresión + Gráfico -->
+    <section class="card">
+      <div class="section-title">
+        <span>2. Prueba de Compresión de Motor (PSI)</span>
+        <div class="cyl-controls">
+          <select id="compCondition" class="comp-cond-select" onchange="saveState()" title="Condición de medición">
+            <option value="Motor tibio / Mariposa abierta">Motor tibio / Mariposa abierta</option>
+            <option value="Motor en frío">Motor en frío</option>
+            <option value="Prueba húmeda (aceite)">Prueba húmeda (aceite)</option>
+          </select>
+          <div class="no-print" style="display:flex; gap:4px; align-items:center;">
+            <span style="font-size: 0.76rem; color: var(--text-muted); font-weight: 700;">Cilindros:</span>
+            <button type="button" class="cyl-btn" onclick="setCylinders(4)" id="btnCyl4">4</button>
+            <button type="button" class="cyl-btn" onclick="setCylinders(6)" id="btnCyl6">6</button>
+            <button type="button" class="cyl-btn active" onclick="setCylinders(8)" id="btnCyl8">8</button>
+          </div>
+        </div>
+      </div>
+      <div class="cyl-grid" id="cylGrid"></div>
+      <div class="chart-wrap">
+        <canvas id="compChart"></canvas>
+      </div>
+      <div id="cylAlert" style="margin-top: 6px; font-size: 0.78rem; font-weight: 700; color: #b91c1c; display: none;"></div>
+    </section>
+
+    <!-- 3. Resumen por Sistemas -->
+    <section class="card">
+      <div class="section-title">3. Diagnóstico Automático por Sistemas Vehiculares</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Sistema Vehicular</th>
+              <th class="center">Bueno</th>
+              <th class="center">Regular</th>
+              <th class="center">Malo</th>
+              <th class="center">N/A</th>
+              <th class="center">Req. Reparación</th>
+              <th class="num cost-col">Costo Est. ($)</th>
+            </tr>
+          </thead>
+          <tbody id="summaryTableBody"></tbody>
+          <tfoot>
+            <tr style="background: var(--primary-light); font-weight: 700; color: var(--primary);">
+              <td>TOTALES ACUMULADOS</td>
+              <td class="center" id="totBueno">0</td>
+              <td class="center" id="totRegular">0</td>
+              <td class="center" id="totMalo">0</td>
+              <td class="center" id="totNA">0</td>
+              <td class="center" id="totReparar">0</td>
+              <td class="num cost-col" id="totCosto">$0.00</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. Checklist Detallado -->
+    <section class="card">
+      <div class="section-title">
+        <span>4. Inspección Técnica Detallada por Punto</span>
+        <div class="filter-pills no-print">
+          <button type="button" class="f-btn active" id="fltAll" onclick="setFilter('all')">Todos</button>
+          <button type="button" class="f-btn" id="fltDef" onclick="setFilter('defects')">Solo Regular/Malo</button>
+          <button type="button" class="f-btn" id="fltCost" onclick="setFilter('cost')">Con Costo ($)</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 34px;" class="center">N°</th>
+              <th>Sistema / Punto de Inspección Técnica</th>
+              <th style="width: 215px;" class="center">Estado</th>
+              <th style="width: 72px;" class="center">¿Reparar?</th>
+              <th style="width: 112px;" class="num cost-col">Costo ($)</th>
+              <th>Observaciones / Diagnóstico Técnico</th>
+            </tr>
+          </thead>
+          <tbody id="checklistBody"></tbody>
+        </table>
+      </div>
+
+      <div class="add-item-bar no-print">
+        <select id="newItemSystem"></select>
+        <input type="text" id="newItemName" placeholder="Agregar punto adicional de inspección..." />
+        <button type="button" class="btn btn-outline" onclick="addCustomItem()">+ Añadir Punto</button>
+      </div>
+    </section>
+
+    <!-- 5. Observaciones y Firmas -->
+    <section class="card">
+      <div class="section-title">5. Observaciones Generales y Conformidad</div>
+      <div class="field">
+        <label>Observaciones Generales</label>
+        <textarea id="obsGenerales" rows="2" placeholder="Detalle fallas críticas, códigos OBD-II, estado de cauchos o recomendaciones de taller..." oninput="saveState()"></textarea>
+      </div>
+
+      <div class="signatures">
+        <div class="sig-line">
+          <strong>Firma del Inspector Técnico</strong><br />
+          <span id="sigInspectorName" style="color: var(--text-muted); font-size: 0.76rem;">FSA, C.A. – Control Vehicular</span>
+        </div>
+        <div class="sig-line">
+          <strong>Validación Gerencia / Recepción</strong><br />
+          <span style="color: var(--text-muted); font-size: 0.76rem;">Sello y Firma Autorizada</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const SYSTEMS = [
+      { full: "1. Motor y Lubricación", short: "1. Motor" },
+      { full: "2. Transmisión y Tracción", short: "2. Transmisión" },
+      { full: "3. Suspensión, Dirección y Frenos", short: "3. Chasis/Frenos" },
+      { full: "4. Carrocería, Iluminación y Neumáticos", short: "4. Carrocería/Cauchos" },
+      { full: "5. Electrónica y Confort", short: "5. Electrónica" },
+      { full: "6. Prueba en Ruta / Test Drive", short: "6. Test Drive" }
+    ];
+
+    const DEFAULT_ITEMS = [
+      { id: 1, system: "1. Motor y Lubricación", name: "Nivel y estado del aceite de motor", status: "Bueno", repair: "No", hasCost: false, cost: 0, obs: "" },
+      { id: 2, system: "1. Motor y Lubricación", name: "Nivel y estado del líquido refrigerante", status: "Bueno", repair: "No", hasCost: false, cost: 0, obs: "" },
+      { id: 3, system: "1. Motor y Lubricación", name: "Fugas externas visibles (aceite / refrigerante)", status: "Bueno", repair: "No", hasCost: false, cost: 0, obs: "" },
+      { id: 4, system: "1. Motor y Lubricación", name: "Estado de correas, tensores y poleas", status: "Bueno", repair: "No", hasCost: false, cost: 0, obs: "" },
+      { id: 5, system: "1. Motor y Lubricación", name: "Ruidos anormales y vibraciones de motor", status: "Bueno", repair: "No", hasCost: false, cost: 0, obs: "" },
+      { id: 6, system: "1. Motor y Lubricación", name: "Batería, bornes y sistema de carga / alternador", status: "Bueno", repair: "No", hasCost: false, cost: 0, obs: "" },
+      { id: 7, system: "1. Motor y Lubricación", name: "Filtros de aire y combustible / admisión", status: "Bueno", repair: "No", hasCost: false, cost: 0, obs: "" },
+      { id: 8, system: "2. Transmisión y Tracción", name: "Caja de cambios / embrague / selector", status: "Bueno", repair: "No", hasCost: false, cost: 0, obs: "" },
+      { id: 9, system: "2. Transmisión y Tracción", name: "Fugas en transmisión/diferencial y guardapolvos", status: "Bueno", repair: "No", hasCost: false, cost: 0, obs: "" },
+      { id: 10, system: "2. Transmisión y Tracción", name: "Soportes de motor y transmisión", status: "Bueno", repair: "No", hasCost: false, cost: 0, obs: "" },
+      { id: 11, system: "3. Suspensión, Dirección y Frenos", name: "Amortiguadores (fugas, rebote y topes)", status: "Bueno", repair: "No", hasCost: false, cost: 0, obs: "" },
+      { id: 12, system: "3. Suspensión, Dirección y Frenos", name: "Terminales, rótulas, bujes y tren delantero", status: "Bueno", repair: "No", hasCost: false, cost: 0, obs: "" },
+      { id: 13, system: "3. Suspensión, Dirección y Frenos", name: "Pastillas y discos de freno (espesor y desgaste)", status: "Bueno", repair: "No", hasCost: false, cost: 0, obs: "" },
+      { id: 14, system: "3. Suspensión, Dirección y Frenos", name: "Nivel y condición del líquido de frenos", status: "Bueno", repair: "No", hasCost: false, cost: 0, obs: "" },
+      { id: 15, system: "4. Carrocería, Iluminación y Neumáticos", name: "Estado y desgaste de neumáticos (4 ruedas)", status: "Bueno", repair: "No", hasCost: false, cost: 0, obs: "" },
+      { id: 16, system: "4. Carrocería, Iluminación y Neumáticos", name: "Parabrisas, cristales, faros y luces exteriores", status: "Bueno", repair: "No", hasCost: false, cost: 0, obs: "" },
+      { id: 17, system: "4. Carrocería, Iluminación y Neumáticos", name: "Latonería, pintura y estructura de chasis", status: "Bueno", repair: "No", hasCost: false, cost: 0, obs: "" },
+      { id: 18, system: "5. Electrónica y Confort", name: "Aire acondicionado, climatización y mandos", status: "Bueno", repair: "No", hasCost: false, cost: 0, obs: "" },
+      { id: 19, system: "5. Electrónica y Confort", name: "Diagnóstico Scanner OBD-II / testigos de tablero", status: "Bueno", repair: "No", hasCost: false, cost: 0, obs: "" },
+      { id: 20, system: "6. Prueba en Ruta / Test Drive", name: "Alineación, frenado en marcha y respuesta en ruta", status: "Bueno", repair: "No", hasCost: false, cost: 0, obs: "" }
+    ];
+
+    let state = {
+      showCosts: false,
+      includeFinancePdf: true,
+      activeCylinders: 8,
+      cylinders: [0, 0, 0, 0, 0, 0, 0, 0],
+      items: JSON.parse(JSON.stringify(DEFAULT_ITEMS)),
+      filter: "all"
+    };
+
+    const STORAGE_KEY = "fsa_inspeccion_vehicular_v5";
+    const HISTORY_KEY = "fsa_inspeccion_historial_v2";
+    const OBS_PLACEHOLDER = "Detalle fallas críticas, códigos OBD-II, estado de cauchos o recomendaciones de taller...";
+
+    function toggleMoreMenu(e) {
+      e.stopPropagation();
+      document.getElementById("moreActionsDropdown").classList.toggle("open");
+    }
+
+    function closeMoreMenu() {
+      document.getElementById("moreActionsDropdown").classList.remove("open");
+    }
+
+    document.addEventListener("click", () => closeMoreMenu());
+
+    function init() {
+      const now = new Date();
+      const todayFormatted = now.toLocaleDateString("es-VE", {
+        year: "numeric", month: "2-digit", day: "2-digit"
+      });
+      document.getElementById("headerDateInput").value = todayFormatted;
+      document.getElementById("headerCode").textContent = "FSA-" + now.getFullYear() + String(now.getMonth()+1).padStart(2,"0") + String(now.getDate()).padStart(2,"0");
+
+      const sel = document.getElementById("newItemSystem");
+      SYSTEMS.forEach(s => {
+        const opt = document.createElement("option");
+        opt.value = s.full;
+        opt.textContent = s.full;
+        sel.appendChild(opt);
+      });
+
+      loadState();
+      applyCostsUI();
+      renderCylinders();
+      renderChecklist();
+      renderHistoryChips();
+      recalculateAll();
+      updateHeaderSummary();
+      updateDocTitle();
+    }
+
+    function toggleCostsMode() {
+      state.showCosts = document.getElementById("enableCostsToggle").checked;
+      applyCostsUI();
+      saveState();
+    }
+
+    function applyCostsUI() {
+      document.getElementById("enableCostsToggle").checked = state.showCosts;
+      document.getElementById("printableReport").classList.toggle("costs-hidden", !state.showCosts);
+      document.getElementById("financePdfToggleBox").style.display = state.showCosts ? "flex" : "none";
+      document.getElementById("fltCost").style.display = state.showCosts ? "inline-block" : "none";
+      if (!state.showCosts && state.filter === "cost") {
+        setFilter("all");
+      }
+      recalculateAll();
+    }
+
+    function updateHeaderSummary() {
+      const placa = document.getElementById("placa").value.trim().toUpperCase();
+      const marca = document.getElementById("marcaModelo").value.trim();
+      const anio = document.getElementById("anioTraccion").value.trim();
+      const parts = [marca, anio, placa ? `Placa: ${placa}` : ""].filter(Boolean);
+      document.getElementById("headerSubtitle").textContent = parts.length
+        ? `Diagnóstico Técnico Integral — ${parts.join(" • ")}`
+        : "Diagnóstico Técnico Integral y Evaluación de Ingreso";
+    }
+
+    function setCylinders(count) {
+      state.activeCylinders = count;
+      [4, 6, 8].forEach(n => {
+        document.getElementById("btnCyl" + n).classList.toggle("active", n === count);
+      });
+      renderCylinders();
+      calcCompression();
+      saveState();
+    }
+
+    function renderCylinders() {
+      const grid = document.getElementById("cylGrid");
+      grid.innerHTML = "";
+      for (let i = 0; i < 8; i++) {
+        const disabled = i >= state.activeCylinders;
+        const div = document.createElement("div");
+        div.className = "cyl-item" + (disabled ? " disabled" : "");
+        div.innerHTML = `
+          <label>Cilindro ${i + 1}</label>
+          <input type="number" min="0" max="400" ${disabled ? "disabled" : ""}
+            value="${disabled ? 0 : state.cylinders[i]}"
+            oninput="updateCyl(${i}, this.value)" />
+        `;
+        grid.appendChild(div);
+      }
+      const avgDiv = document.createElement("div");
+      avgDiv.className = "cyl-avg";
+      avgDiv.innerHTML = `<span>PROMEDIO PSI</span><strong id="cylAvgVal">0 PSI</strong>`;
+      grid.appendChild(avgDiv);
+      calcCompression();
+    }
+
+    function updateCyl(idx, val) {
+      state.cylinders[idx] = parseFloat(val) || 0;
+      calcCompression();
+      saveState();
+    }
+
+    function drawCompressionChart() {
+      const canvas = document.getElementById("compChart");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const w = rect.width || 900;
+      const h = rect.height || 68;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, w, h);
+
+      const vals = state.cylinders.slice(0, state.activeCylinders);
+      const maxVal = Math.max(200, ...vals);
+      const barCount = vals.length;
+      const gap = 10;
+      const barW = Math.max(24, (w - gap * (barCount + 1)) / barCount);
+
+      vals.forEach((v, idx) => {
+        const x = gap + idx * (barW + gap);
+        const barH = Math.max(4, ((v || 0) / maxVal) * (h - 22));
+        const y = h - 14 - barH;
+
+        ctx.fillStyle = v > 0 ? "#1d70b8" : "#cbd5e1";
+        ctx.beginPath();
+        ctx.roundRect(x, y, barW, barH, 3);
+        ctx.fill();
+
+        ctx.fillStyle = "#1e293b";
+        ctx.font = "700 9px 'Segoe UI', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(v > 0 ? `${v}` : "0", x + barW / 2, Math.max(9, y - 2));
+
+        ctx.fillStyle = "#64748b";
+        ctx.font = "600 8px 'Segoe UI', sans-serif";
+        ctx.fillText(`C${idx + 1}`, x + barW / 2, h - 3);
+      });
+    }
+
+    function calcCompression() {
+      const activeVals = state.cylinders.slice(0, state.activeCylinders).filter(v => v > 0);
+      const avg = activeVals.length ? activeVals.reduce((a, b) => a + b, 0) / activeVals.length : 0;
+      const avgEl = document.getElementById("cylAvgVal");
+      if (avgEl) avgEl.textContent = avg.toFixed(1) + " PSI";
+
+      const alertEl = document.getElementById("cylAlert");
+      if (activeVals.length >= 2) {
+        const min = Math.min(...activeVals);
+        const max = Math.max(...activeVals);
+        const diffPct = ((max - min) / max) * 100;
+        if (diffPct > 15) {
+          alertEl.style.display = "block";
+          alertEl.textContent = `⚠ Alerta técnica: Dispersión del ${diffPct.toFixed(1)}% entre cilindros (Máx: ${max} PSI / Mín: ${min} PSI). Supera tolerancia del 15%.`;
+          drawCompressionChart();
+          return diffPct;
+        }
+      }
+      alertEl.style.display = "none";
+      drawCompressionChart();
+      return 0;
+    }
+
+    function setFilter(mode) {
+      state.filter = mode;
+      document.getElementById("fltAll").classList.toggle("active", mode === "all");
+      document.getElementById("fltDef").classList.toggle("active", mode === "defects");
+      document.getElementById("fltCost").classList.toggle("active", mode === "cost");
+      renderChecklist();
+    }
+
+    function enableItemCost(id) {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      item.hasCost = true;
+      if (item.repair === "No") item.repair = "Sí";
+      renderChecklist();
+      recalculateAll();
+      saveState();
+    }
+
+    function clearItemCost(id) {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      item.hasCost = false;
+      item.cost = 0;
+      renderChecklist();
+      recalculateAll();
+      saveState();
+    }
+
+    function renderChecklist() {
+      const tbody = document.getElementById("checklistBody");
+      tbody.innerHTML = "";
+
+      const filtered = state.items.filter(item => {
+        if (state.filter === "defects") return item.status === "Regular" || item.status === "Malo";
+        if (state.filter === "cost") return item.hasCost && (parseFloat(item.cost) || 0) > 0;
+        return true;
+      });
+
+      filtered.forEach((item, idx) => {
+        const sysObj = SYSTEMS.find(s => s.full === item.system) || { short: item.system };
+        const tr = document.createElement("tr");
+        const badgeClass = item.status === "N/A" ? "badge-NA" : "badge-" + item.status;
+
+        const costCellHtml = item.hasCost
+          ? `<div class="cost-editor">
+               <input type="number" class="cost-input" min="0" step="1"
+                 value="${item.cost}" oninput="setItemCost(${item.id}, this.value)" />
+               <button type="button" class="rm-cost-btn" title="Quitar costo" onclick="clearItemCost(${item.id})">×</button>
+             </div>`
+          : `<button type="button" class="add-cost-btn" onclick="enableItemCost(${item.id})">+ Costo</button>`;
+
+        tr.innerHTML = `
+          <td class="center"><strong>${idx + 1}</strong></td>
+          <td><span class="sys-tag">${sysObj.short}</span>${item.name}</td>
+          <td class="center">
+            <div class="status-group no-print">
+              ${["Bueno", "Regular", "Malo", "N/A"].map(st => `
+                <button type="button" class="st-btn ${item.status === st ? "active" : ""}"
+                  data-val="${st}" onclick="setItemStatus(${item.id}, '${st}')">${st}</button>
+              `).join("")}
+            </div>
+            <span class="print-status-badge ${badgeClass}">${item.status}</span>
+          </td>
+          <td class="center">
+            <select class="rep-select" onchange="setItemRepair(${item.id}, this.value)">
+              <option value="No" ${item.repair === "No" ? "selected" : ""}>No</option>
+              <option value="Sí" ${item.repair === "Sí" ? "selected" : ""}>Sí</option>
+            </select>
+          </td>
+          <td class="num cost-col">${costCellHtml}</td>
+          <td>
+            <input type="text" class="obs-input" placeholder="Ej. Fuga leve retén / desgaste 30%..."
+              value="${item.obs || ""}" oninput="setItemObs(${item.id}, this.value)" />
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function setItemStatus(id, status) {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      item.status = status;
+      item.repair = (status === "Regular" || status === "Malo") ? "Sí" : "No";
+      if (item.repair === "No") {
+        item.cost = 0;
+        item.hasCost = false;
+      }
+      renderChecklist();
+      recalculateAll();
+      saveState();
+    }
+
+    function setItemRepair(id, val) {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      item.repair = val;
+      if (val === "No") {
+        item.cost = 0;
+        item.hasCost = false;
+      }
+      renderChecklist();
+      recalculateAll();
+      saveState();
+    }
+
+    function setItemCost(id, val) {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      item.hasCost = true;
+      item.cost = parseFloat(val) || 0;
+      if (item.cost > 0 && item.repair === "No") item.repair = "Sí";
+      recalculateAll();
+      saveState();
+    }
+
+    function setItemObs(id, val) {
+      const item = state.items.find(i => i.id === id);
+      if (item) { item.obs = val; saveState(); }
+    }
+
+    function addCustomItem() {
+      const sys = document.getElementById("newItemSystem").value;
+      const nameInput = document.getElementById("newItemName");
+      const name = nameInput.value.trim();
+      if (!name) return;
+      const nextId = state.items.length ? Math.max(...state.items.map(i => i.id)) + 1 : 1;
+      state.items.push({ id: nextId, system: sys, name, status: "Bueno", repair: "No", hasCost: false, cost: 0, obs: "" });
+      nameInput.value = "";
+      renderChecklist();
+      recalculateAll();
+      saveState();
+    }
+
+    function fmtMoney(n) {
+      return "$" + Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function recalculateAll() {
+      const tbody = document.getElementById("summaryTableBody");
+      tbody.innerHTML = "";
+
+      let totBueno = 0, totRegular = 0, totMalo = 0, totNA = 0, totReparar = 0, totCosto = 0;
+
+      SYSTEMS.forEach(sysObj => {
+        const list = state.items.filter(i => i.system === sysObj.full);
+        const b = list.filter(i => i.status === "Bueno").length;
+        const r = list.filter(i => i.status === "Regular").length;
+        const m = list.filter(i => i.status === "Malo").length;
+        const na = list.filter(i => i.status === "N/A").length;
+        const rep = list.filter(i => i.repair === "Sí").length;
+        const cost = state.showCosts
+          ? list.reduce((acc, i) => acc + (i.hasCost ? (parseFloat(i.cost) || 0) : 0), 0)
+          : 0;
+
+        totBueno += b; totRegular += r; totMalo += m; totNA += na; totReparar += rep; totCosto += cost;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${sysObj.full}</strong></td>
+          <td class="center">${b}</td>
+          <td class="center">${r}</td>
+          <td class="center">${m}</td>
+          <td class="center">${na}</td>
+          <td class="center">${rep}</td>
+          <td class="num cost-col"><strong>${fmtMoney(cost)}</strong></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById("totBueno").textContent = totBueno;
+      document.getElementById("totRegular").textContent = totRegular;
+      document.getElementById("totMalo").textContent = totMalo;
+      document.getElementById("totNA").textContent = totNA;
+      document.getElementById("totReparar").textContent = totReparar;
+      document.getElementById("totCosto").textContent = fmtMoney(totCosto);
+
+      document.getElementById("kpiBueno").textContent = totBueno;
+      document.getElementById("kpiDefectos").textContent = totRegular + totMalo;
+      document.getElementById("kpiInversion").textContent = fmtMoney(totCosto);
+
+      const totalItems = state.items.length;
+      const evaluated = state.items.filter(i => i.status !== "N/A").length;
+      document.getElementById("evalProgress").textContent = `${evaluated}/${totalItems} activos evaluados`;
+
+      const compDiff = calcCompression();
+      const badge = document.getElementById("dictamenBadge");
+      badge.className = "dictamen-badge ";
+      if (totMalo >= 2 || compDiff > 25 || (state.showCosts && totCosto >= 1800)) {
+        badge.classList.add("dict-crit");
+        badge.textContent = "DICTAMEN: INTERVENCIÓN MAYOR";
+      } else if (totMalo === 1 || totRegular > 0 || totReparar > 0 || compDiff > 15) {
+        badge.classList.add("dict-cond");
+        badge.textContent = "DICTAMEN: CONDICIONADO";
+      } else {
+        badge.classList.add("dict-apto");
+        badge.textContent = "DICTAMEN: APTO";
+      }
+
+      const includeFinPdf = document.getElementById("includeFinancePdf").checked;
+      document.getElementById("financeSection").classList.toggle("hide-in-client-pdf", !includeFinPdf);
+
+      const precioVenta = parseFloat(document.getElementById("precioVenta").value) || 0;
+      const margenUsd = precioVenta - totCosto;
+      const margenPct = precioVenta > 0 ? (margenUsd / precioVenta) * 100 : 0;
+
+      document.getElementById("finInversion").textContent = fmtMoney(totCosto);
+      document.getElementById("finMargenUsd").textContent = fmtMoney(margenUsd);
+      document.getElementById("finMargenPct").textContent = margenPct.toFixed(1) + "%";
+
+      const insp = document.getElementById("inspector").value.trim();
+      document.getElementById("sigInspectorName").textContent = insp ? insp + " — FSA, C.A." : "FSA, C.A. – Control Vehicular";
+    }
+
+    function updateDocTitle() {
+      const placa = document.getElementById("placa").value.trim().toUpperCase();
+      const fechaManual = document.getElementById("headerDateInput").value.trim().replace(/[\/\\]+/g, "-");
+      const fechaSlug = fechaManual || new Date().toISOString().slice(0, 10);
+      document.title = placa ? `Inspeccion_FSA_${placa}_${fechaSlug}` : `Inspeccion_FSA_${fechaSlug}`;
+    }
+
+    function fitToMaxTwoPages() {
+      document.querySelectorAll("input, textarea").forEach(inp => {
+        if (!inp.dataset.origPlaceholder && inp.hasAttribute("placeholder")) {
+          inp.dataset.origPlaceholder = inp.getAttribute("placeholder");
+        }
+        inp.setAttribute("placeholder", "");
+      });
+
+      const el = document.getElementById("printableReport");
+      el.style.zoom = "1";
+      drawCompressionChart();
+      const maxTwoPagesHeight = 1960;
+      const currentHeight = el.scrollHeight;
+      if (currentHeight > maxTwoPagesHeight) {
+        el.style.zoom = Math.max(0.65, maxTwoPagesHeight / currentHeight).toFixed(3);
+      }
+    }
+
+    function resetPrintScale() {
+      document.getElementById("printableReport").style.zoom = "1";
+      document.querySelectorAll("input, textarea").forEach(inp => {
+        if (inp.dataset.origPlaceholder !== undefined) {
+          inp.setAttribute("placeholder", inp.dataset.origPlaceholder);
+        }
+      });
+      document.getElementById("obsGenerales").setAttribute("placeholder", OBS_PLACEHOLDER);
+      drawCompressionChart();
+    }
+
+    window.addEventListener("beforeprint", fitToMaxTwoPages);
+    window.addEventListener("afterprint", resetPrintScale);
+    window.addEventListener("resize", drawCompressionChart);
+
+    function generatePDF() {
+      const placa = document.getElementById("placa").value.trim();
+      const marca = document.getElementById("marcaModelo").value.trim();
+      if (!placa || !marca) {
+        alert("Por favor complete al menos Marca/Modelo y Placa antes de generar el PDF.");
+        return;
+      }
+      saveToHistory(true);
+      updateDocTitle();
+      recalculateAll();
+      window.print();
+    }
+
+    function collectPayload() {
+      return {
+        savedAt: new Date().toLocaleString("es-VE"),
+        fechaManual: document.getElementById("headerDateInput").value,
+        showCosts: state.showCosts,
+        compCondition: document.getElementById("compCondition").value,
+        marcaModelo: document.getElementById("marcaModelo").value,
+        anioTraccion: document.getElementById("anioTraccion").value,
+        placa: document.getElementById("placa").value.toUpperCase(),
+        vin: document.getElementById("vin").value.toUpperCase(),
+        inspector: document.getElementById("inspector").value,
+        kilometraje: document.getElementById("kilometraje").value,
+        precioVenta: document.getElementById("precioVenta").value,
+        obsGenerales: document.getElementById("obsGenerales").value,
+        activeCylinders: state.activeCylinders,
+        cylinders: state.cylinders,
+        items: state.items
+      };
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(collectPayload()));
+    }
+
+    function applyPayload(data) {
+      if (data.fechaManual !== undefined) document.getElementById("headerDateInput").value = data.fechaManual;
+      if (data.showCosts !== undefined) state.showCosts = Boolean(data.showCosts);
+      if (data.compCondition !== undefined) document.getElementById("compCondition").value = data.compCondition;
+      ["marcaModelo", "anioTraccion", "placa", "vin", "inspector", "kilometraje", "precioVenta", "obsGenerales"].forEach(k => {
+        if (data[k] !== undefined) document.getElementById(k).value = data[k];
+      });
+      if (data.activeCylinders) state.activeCylinders = data.activeCylinders;
+      if (data.cylinders) state.cylinders = data.cylinders;
+      if (data.items) state.items = data.items;
+      [4, 6, 8].forEach(n => {
+        document.getElementById("btnCyl" + n).classList.toggle("active", n === state.activeCylinders);
+      });
+      applyCostsUI();
+      updateDocTitle();
+      updateHeaderSummary();
+      renderCylinders();
+      renderChecklist();
+      recalculateAll();
+      saveState();
+    }
+
+    function loadState() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      try { applyPayload(JSON.parse(raw)); } catch (e) { console.error(e); }
+    }
+
+    function saveToHistory(silent = false) {
+      const payload = collectPayload();
+      const label = payload.placa || payload.marcaModelo || "Sin Placa";
+      let hist = [];
+      try { hist = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); } catch (e) { hist = []; }
+      hist = hist.filter(h => h.label !== label);
+      hist.unshift({ label, savedAt: payload.fechaManual || payload.savedAt, data: payload });
+      hist = hist.slice(0, 6);
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(hist));
+      renderHistoryChips();
+      if (!silent) alert(`Inspección "${label}" guardada en el historial local.`);
+    }
+
+    function renderHistoryChips() {
+      const container = document.getElementById("historyChips");
+      let hist = [];
+      try { hist = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); } catch (e) { hist = []; }
+      if (!hist.length) {
+        container.textContent = "Sin inspecciones guardadas aún.";
+        return;
+      }
+      container.innerHTML = "";
+      hist.forEach(entry => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "history-chip";
+        btn.title = `Fecha/Guardado: ${entry.savedAt}`;
+        btn.textContent = `${entry.label} (${entry.savedAt.split(",")[0]})`;
+        btn.onclick = () => applyPayload(entry.data);
+        container.appendChild(btn);
+      });
+    }
+
+    function resetForm() {
+      if (!confirm("¿Deseas limpiar todos los datos para iniciar una nueva inspección?")) return;
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    }
+
+    function exportJSON() {
+      saveState();
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(localStorage.getItem(STORAGE_KEY));
+      const placa = document.getElementById("placa").value.trim().toUpperCase() || "VEHICULO";
+      const a = document.createElement("a");
+      a.href = dataStr;
+      a.download = `Respaldo_Inspeccion_FSA_${placa}.json`;
+      a.click();
+    }
+
+    init();
+  </script>
+</body>
+</html>
